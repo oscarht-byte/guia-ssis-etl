@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Guía SSIS - ETL Northwind</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', 'Comic Sans', cursive;
+      font-size: 11pt;
+      line-height: 1.6;
+      color: #d1d5db;
+      margin: 20px;
+      background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
+      background-attachment: fixed;
+    }
+    h1 {
+      color: #f3f4f6;
+      border-bottom: 3px solid #4b5563;
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      color: #93c5fd;
+      border-left: 5px solid #3b82f6;
+      padding-left: 12px;
+      margin: 25px 0 15px;
+    }
+    h3 {
+      color: #fca5a5;
+      margin: 18px 0 10px;
+    }
+    .step {
+      background-color: #1f2937;
+      padding: 14px;
+      border-radius: 6px;
+      margin: 16px 0;
+      border: 1px solid #374151;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+    }
+    .warning {
+      background-color: #450a0a;
+      border-left: 4px solid #ef4444;
+      padding: 10px 14px;
+      margin: 12px 0;
+      border: 1px solid #7f1d1d;
+    }
+    .success {
+      background-color: #064e3b;
+      border-left: 4px solid #10b981;
+      padding: 10px 14px;
+      margin: 12px 0;
+      border: 1px solid #065f46;
+    }
+    .tip {
+      background-color: #1e293b;
+      border-left: 4px solid #60a5fa;
+      padding: 10px 14px;
+      margin: 12px 0;
+      border: 1px solid #334155;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 18px 0;
+      background-color: #1f2937;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+    }
+    th, td {
+      border: 1px solid #374151;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #374151;
+      color: #f9fafb;
+      font-weight: bold;
+    }
+    tr:nth-child(even) {
+      background-color: #1f2937;
+    }
+    tr:hover {
+      background-color: #374151;
+    }
+    .error-table {
+      margin: 20px 0;
+      border: 1px solid #374151;
+    }
+    .error-table th {
+      background-color: #10b981;
+      color: #f9fafb;
+    }
+    .conclusion {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 15px;
+      margin: 25px 0;
+    }
+    .next-steps {
+      background-color: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+    strong {
+      font-weight: bold;
+      color: #f3f4f6;
+    }
+    code {
+      background-color: #111827;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 10pt;
+      color: #fbbf24;
+    }
+    pre code {
+      display: block;
+      background-color: #111827;
+      padding: 12px;
+      border-radius: 4px;
+      border-left: 4px solid #fbbf24;
+      overflow-x: auto;
+      color: #fbbf24;
+    }
+    .section-title {
+      font-weight: bold;
+      color: #f3f4f6;
+      background-color: #1f2937;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin: 15px 0 10px;
+      border-left: 4px solid #6b7280;
+    }
+    a {
+      color: #60a5fa;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    ol {
+      padding-left: 20px;
+      margin: 10px 0;
+    }
+    li {
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>📘 Guía Mejorada y Completada: Creación de Paquetes SSIS para Carga de Datos (ETL)</h1>
+  <p><em>Basada en tus apuntes, optimizada con mejores prácticas, explicaciones técnicas y pasos críticos omitidos.</em></p>
+
+  <h2>🔧 Fase 0: Preparación Inicial</h2>
+  <div class="step">
+    <h3>✅ Paso 1: Crear la base de datos en SQL Server Management Studio (SSMS)</h3>
+    <p>Ejecutar script proporcionado por el profesor (ej: <code>Northwind_DDL.sql</code>). Este script crea las tablas: <code>Categories</code>, <code>Suppliers</code>, <code>Employees</code>, etc.</p>
+    
+    <div class="tip">
+      <strong>💡 Importante:</strong><br>
+      • Verifica que las tablas tengan las columnas correctas (ej: <code>Categories.CategoryName</code> → <code>nvarchar(15)</code>).<br>
+      • Si el script incluye datos de ejemplo, <strong>elimínalos</strong> antes de ejecutar el ETL (usaremos el <em>Execute SQL Task</em> para limpiar).
+    </div>
+  </div>
+
+  <h2>🧪 Fase 1: Configurar el Proyecto SSIS en Visual Studio</h2>
+  <div class="step">
+    <h3>✅ Paso 2: Crear proyecto</h3>
+    <p>1. <code>Archivo → Nuevo → Proyecto</code><br>
+    2. Seleccionar <strong>"Integration Services Project"</strong> (no "Project Deployment Model").<br>
+    3. Nombrar el proyecto (ej: <code>ETL_Northwind</code>).</p>
+    
+    <div class="warning">
+      <strong>⚠️ Requisito previo:</strong><br>
+      • Tener instalado <strong>SQL Server Data Tools (SSDT)</strong> para Visual Studio.<br>
+      • Versión compatible con tu SQL Server (ej: SSDT 2019 para SQL Server 2019).
+    </div>
+  </div>
+
+  <h2>🧹 Fase 2: Limpiar Tablas con Execute SQL Task</h2>
+  <div class="step">
+    <h3>✅ Pasos detallados:</h3>
+    <p>1. En <strong>Flujo de Control</strong>, arrastrar <strong>"Execute SQL Task"</strong> (renombrar a <code>Limpiar Tablas</code>).<br>
+    2. Doble clic → Pestaña <strong>"General"</strong>:<br>
+       &nbsp;&nbsp;• <strong>ConnectionType:</strong> <code>OLE DB</code><br>
+       &nbsp;&nbsp;• <strong>Connection:</strong> <code>&lt;Nueva conexión...&gt;</code></p>
+    
+    <div class="section-title">Configurar conexión OLE DB</div>
+    <table>
+      <tr>
+        <th>Campo</th>
+        <th>Valor</th>
+      </tr>
+      <tr>
+        <td>Proveedor</td>
+        <td><code>SQL Server Native Client 11.0</code> (recomendado)</td>
+      </tr>
+      <tr>
+        <td>Servidor</td>
+        <td><code>localhost</code> o nombre de tu instancia</td>
+      </tr>
+      <tr>
+        <td>Autenticación</td>
+        <td><code>Windows Authentication</code> (o SQL si aplica)</td>
+      </tr>
+      <tr>
+        <td>Base de datos</td>
+        <td><code>Northwind</code> (la creada en Fase 0)</td>
+      </tr>
+    </table>
+    
+    <p>3. En <strong>SQLStatement</strong>, pegar el script de limpieza:</p>
+    <pre><code>TRUNCATE TABLE dbo.Categories;
+TRUNCATE TABLE dbo.Suppliers;
+TRUNCATE TABLE dbo.Employees;
+-- ... (agregar todas las tablas que cargarás)</code></pre>
+    
+    <div class="tip">
+      <strong>💡 ¿Por qué TRUNCATE y no DELETE?</strong><br>
+      • <code>TRUNCATE</code> es más rápido (no genera logs de transacciones).<br>
+      • <strong>¡Cuidado!</strong> No se puede hacer <code>ROLLBACK</code> después de <code>TRUNCATE</code>.
+    </div>
+  </div>
+
+  <h2>📊 Fase 3: Cargar Tabla CATEGORIES desde Excel</h2>
+  <div class="step">
+    <h3>✅ Pasos críticos (corregidos y completos):</h3>
+    <p>1. Arrastrar <strong>"Data Flow Task"</strong> al Flujo de Control → Renombrar a <code>Cargar Categories</code>.<br>
+    2. Conectar <code>Limpiar Tablas</code> → <code>Cargar Categories</code> (flecha verde).<br>
+    3. Doble clic en <code>Cargar Categories</code> para entrar al <strong>Flujo de Datos</strong>.</p>
+    
+    <div class="section-title">Configurar Excel Source</div>
+    <table>
+      <tr>
+        <th>Paso</th>
+        <th>Acción</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>Arrastrar <strong>"Excel Source"</strong> → Doble clic</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><strong>Excel Connection Manager → &lt;New...&gt;</strong></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><strong>Ruta del archivo:</strong> Examinar → Seleccionar <code>Northwind_Excel.xlsx</code></td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><strong>Versión de Excel:</strong> <code>Microsoft Excel 2007-2010 (.xlsx)</code></td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><strong>Hoja:</strong> Seleccionar <code>Categorias$</code> (<strong>¡el símbolo $ es obligatorio!</strong>)</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td><strong>⚠️ Error común:</strong> Si no ves las hojas, instala el <a href="https://www.microsoft.com/en-us/download/details.aspx?id=54920">Microsoft Access Database Engine</a> (versión 32/64 bits según tu VS).</td>
+      </tr>
+    </table>
+    
+    <div class="section-title">Configurar Data Conversion</div>
+    <table>
+      <tr>
+        <th>Columna</th>
+        <th>Tipo origen (Excel)</th>
+        <th>Tipo destino (SQL)</th>
+        <th>Conversión en SSIS</th>
+      </tr>
+      <tr>
+        <td>CategoryID</td>
+        <td><code>DT_I4</code> (entero)</td>
+        <td><code>int</code></td>
+        <td>✅ No requiere conversión</td>
+      </tr>
+      <tr>
+        <td>CategoryName</td>
+        <td><code>DT_WSTR</code> (Unicode)</td>
+        <td><code>nvarchar(15)</code></td>
+        <td>✅ Ya es Unicode → <strong>NO convertir</strong></td>
+      </tr>
+      <tr>
+        <td>Description</td>
+        <td><code>DT_NTEXT</code></td>
+        <td><code>nvarchar(max)</code></td>
+        <td>✅ Ya es Unicode → <strong>NO convertir</strong></td>
+      </tr>
+    </table>
+    
+    <div class="tip">
+      <strong>💡 ¿Por qué NO convertir aquí?</strong><br>
+      • Excel ya almacena texto en <strong>Unicode</strong> (<code>DT_WSTR</code>), igual que <code>nvarchar</code> en SQL Server.<br>
+      • <strong>Solo convierte si el origen es NO-Unicode</strong> (ej: archivos <code>.txt</code> con <code>DT_STR</code>).
+    </div>
+  </div>
+
+  <h2>📄 Fase 4: Cargar Tabla EMPLOYEES desde Archivo TXT (¡Tu Caso Real!)</h2>
+  <div class="step">
+    <h3>✅ Pasos corregidos (basados en tu experiencia exitosa):</h3>
+    <p>1. En <strong>Flujo de Control</strong>, arrastrar nuevo <strong>"Data Flow Task"</strong> → Renombrar a <code>Cargar Employees</code>.<br>
+    2. Conectar <code>Limpiar Tablas</code> → <code>Cargar Employees</code>.</p>
+    
+    <div class="section-title">Configurar Flat File Source (¡ATENCIÓN AL DELIMITADOR!)</div>
+    <table>
+      <tr>
+        <th>Paso</th>
+        <th>Acción</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>Doble clic en <strong>Flat File Source</strong> → <code>&lt;New...&gt;</code></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><strong>Nombre:</strong> <code>FF_Employees</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><strong>Ruta:</strong> Examinar → Seleccionar <code>Empleados1.txt</code></td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><strong>Formato:</strong> <code>Delimitado</code></td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><strong>Delimitador de columnas:</strong> <code>|</code> (<strong>¡clave para tu archivo!</strong>)</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td><strong>Delimitador de filas:</strong> <code>{CR}{LF}</code></td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>✅ <strong>"Nombres de columna en la primera fila de datos"</strong></td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td><strong>Página de códigos:</strong> <code>1252 (ANSI - Latin I)</code> (para español sin UTF-8)</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td><strong>Pestaña "Columnas":</strong> → Verificar que aparezcan 5 columnas (EmployeeID, FirstName...). Si no: <strong>Actualizar</strong>.</td>
+      </tr>
+    </table>
+    
+    <div class="section-title">Configurar Data Conversion (¡CORREGIDO SEGÚN TU ÉXITO!)</div>
+    <table>
+      <tr>
+        <th>Columna</th>
+        <th>¿Convertir?</th>
+        <th>Tipo destino</th>
+        <th>Longitud</th>
+        <th>Razón</th>
+      </tr>
+      <tr>
+        <td>EmployeeID</td>
+        <td>❌ <strong>NO</strong></td>
+        <td><code>DT_I4</code> (entero)</td>
+        <td>-</td>
+        <td>Es numérico → mantener como entero</td>
+      </tr>
+      <tr>
+        <td>FirstName</td>
+        <td>✅ <strong>SÍ</strong></td>
+        <td><code>DT_WSTR</code></td>
+        <td>100</td>
+        <td>Origen: <code>DT_STR</code> (no-Unicode) → Destino: <code>nvarchar</code> (Unicode)</td>
+      </tr>
+      <tr>
+        <td>LastName</td>
+        <td>✅ <strong>SÍ</strong></td>
+        <td><code>DT_WSTR</code></td>
+        <td>100</td>
+        <td>Mismo motivo</td>
+      </tr>
+      <tr>
+        <td>Role</td>
+        <td>✅ <strong>SÍ</strong></td>
+        <td><code>DT_WSTR</code></td>
+        <td>100</td>
+        <td>Mismo motivo</td>
+      </tr>
+      <tr>
+        <td>Email</td>
+        <td>✅ <strong>SÍ</strong></td>
+        <td><code>DT_WSTR</code></td>
+        <td>150</td>
+        <td>Mismo motivo</td>
+      </tr>
+    </table>
+    
+    <div class="success">
+      <strong>✅ Tu logro clave:</strong><br>
+      • <strong>NO incluiste <code>EmployeeID</code> en la conversión</strong> → evitaste error de tipo (<code>varchar</code> → <code>int</code>).<br>
+      • <strong>Convertiste SOLO texto a <code>DT_WSTR</code></strong> → resolviste el error Unicode/non-Unicode.
+    </div>
+    
+    <div class="section-title">Configurar OLE DB Destination (¡MAPEO CORRECTO!)</div>
+    <p>1. Conectar <strong>Data Conversion</strong> → <strong>OLE DB Destination</strong>.<br>
+    2. Doble clic → Seleccionar tabla <code>[dbo].[Employees]</code>.<br>
+    3. <strong>Pestaña "Mappings":</strong></p>
+    
+    <table>
+      <tr>
+        <th>Columna de entrada</th>
+        <th>Columna de destino</th>
+      </tr>
+      <tr>
+        <td><code>Copy of FirstName</code></td>
+        <td><code>FirstName</code></td>
+      </tr>
+      <tr>
+        <td><code>Copy of LastName</code></td>
+        <td><code>LastName</code></td>
+      </tr>
+      <tr>
+        <td><code>Copy of Role</code></td>
+        <td><code>Role</code></td>
+      </tr>
+      <tr>
+        <td><code>Copy of Email</code></td>
+        <td><code>Email</code></td>
+      </tr>
+      <tr>
+        <td><code>EmployeeID</code></td>
+        <td><code>EmployeeID</code></td>
+      </tr>
+    </table>
+    
+    <div class="warning">
+      <strong>⚠️ Elimina mapeos antiguos</strong> (si existen) antes de asignar los nuevos.
+    </div>
+  </div>
+
+  <h2>✅ Fase 5: Ejecutar y Verificar</h2>
+  <div class="step">
+    <h3>✅ Pasos finales:</h3>
+    <p>1. <strong>Ejecutar paquete:</strong> <code>Depurar → Iniciar sin depurar</code> (o presionar <code>F5</code>).<br>
+    2. <strong>Verificar éxito:</strong><br>
+       &nbsp;&nbsp;• Todos los componentes en verde (✓).<br>
+       &nbsp;&nbsp;• Mensaje: <em>"La ejecución del paquete se completó correctamente"</em>.<br>
+    3. <strong>Validar en SSMS:</strong></p>
+    <pre><code>SELECT * FROM dbo.Categories;  -- Debe mostrar datos de Excel
+SELECT * FROM dbo.Employees;   -- Debe mostrar Carlos, Luisa, Pedro con acentos correctos
+SELECT * FROM dbo.Suppliers;   -- Debe estar vacía (no se cargó en este paquete)</code></pre>
+    
+    <div class="tip">
+      <strong>💡 ¿Por qué Suppliers está vacía?</strong><br>
+      • Porque <strong>solo configuraste ETL para Categories y Employees</strong>.<br>
+      • Para cargar Suppliers, repite los pasos con su archivo fuente (ej: <code>Proveedores.txt</code>).
+    </div>
+  </div>
+
+  <h2>🚨 Errores Comunes y Soluciones (¡Basados en tu Experiencia!)</h2>
+  <table class="error-table">
+    <tr>
+      <th>Error</th>
+      <th>Causa</th>
+      <th>Solución</th>
+    </tr>
+    <tr>
+      <td>"No se han definido las columnas"</td>
+      <td>Delimitador incorrecto en Flat File Source</td>
+      <td>Configurar <strong>delimitador <code>|</code></strong> en pestaña "General"</td>
+    </tr>
+    <tr>
+      <td>"Cannot convert between unicode and non-unicode"</td>
+      <td>Mapear columnas originales (no convertidas) en OLE DB Destination</td>
+      <td><strong>Usar solo <code>Copy of...</code></strong> en pestaña "Mappings"</td>
+    </tr>
+    <tr>
+      <td>"Conversion failed varchar to int"</td>
+      <td>Incluir <code>EmployeeID</code> en Data Conversion</td>
+      <td><strong>Desmarcar <code>EmployeeID</code></strong> en Data Conversion</td>
+    </tr>
+    <tr>
+      <td>"Hoja no encontrada en Excel"</td>
+      <td>Falta el símbolo <code>$</code> o versión incorrecta de Excel</td>
+      <td>Usar <code>Categorias$</code> + instalar <a href="https://www.microsoft.com/en-us/download/details.aspx?id=54920">Access Database Engine</a></td>
+    </tr>
+  </table>
+
+  <div class="conclusion">
+    <h2>🌟 Conclusión: ¿Qué Lograste?</h2>
+    <table>
+      <tr>
+        <th>Aspecto</th>
+        <th>Logro</th>
+      </tr>
+      <tr>
+        <td><strong>Técnico</strong></td>
+        <td>Resolviste el error crítico de <strong>Unicode/non-Unicode</strong> mediante conversión explícita (<code>DT_STR</code> → <code>DT_WSTR</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Funcional</strong></td>
+        <td>Automatizaste la carga de datos desde archivos planos a SQL Server <strong>sin pérdida de acentos</strong> (Gómez, Sánchez).</td>
+      </tr>
+      <tr>
+        <td><strong>Metodológico</strong></td>
+        <td>Implementaste un flujo ETL robusto: <strong>Extract (Flat File) → Transform (Data Conversion) → Load (OLE DB)</strong>.</td>
+      </tr>
+      <tr>
+        <td><strong>Profesional</strong></td>
+        <td>Creaste un paquete reutilizable para migrar miles de registros diarios <strong>sin intervención manual</strong>.</td>
+      </tr>
+    </table>
+    <p><strong>✅ ¡Este es el corazón de la Inteligencia de Negocios (BI)!</strong><br>
+    Con estos pasos, estás listo para construir <strong>Data Warehouses</strong>, <strong>dashboards</strong> y sistemas de reporting empresarial.</p>
+  </div>
+
+  <div class="next-steps">
+    <h2>📌 Próximos Pasos Recomendados</h2>
+    <ol>
+      <li><strong>Crear paquetes para Suppliers, Products, etc.</strong> (repetir Fase 4 con sus archivos).</li>
+      <li><strong>Agregar manejo de errores:</strong><br>
+          En <em>Data Flow Task</em> → clic derecho → <em>"Error Output"</em> → Redirigir filas con errores a un archivo de log.</li>
+      <li><strong>Programar ejecución automática:</strong><br>
+          Usar <strong>SQL Server Agent</strong> para ejecutar el paquete diariamente a las 2:00 AM.</li>
+    </ol>
+    <p><strong>¿Necesitas ayuda para configurar el paquete de Suppliers o agregar manejo de errores?</strong> ¡Avísame! 😊</p>
+  </div>
+</body>
+</html>
